@@ -1,0 +1,40 @@
+services:
+  web:
+    image: php:8.2-apache
+    container_name: alumni_web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/apache.conf:/etc/apache2/sites-enabled/000-default.conf
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: alumni_db
+      DB_USER: alumni_user
+      DB_PASS: alumni_pass
+    command: >
+      bash -c "
+        docker-php-ext-install pdo pdo_mysql &&
+        a2enmod rewrite &&
+        apache2-foreground
+      "
+
+  db:
+    image: mysql:8.0
+    container_name: alumni_db
+    environment:
+      MYSQL_DATABASE: alumni_db
+      MYSQL_USER: alumni_user
+      MYSQL_PASSWORD: alumni_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
+volumes:
+  db_data:
