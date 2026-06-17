@@ -4,9 +4,12 @@ services:
     container_name: alumni_web
     ports:
       - "8090:80"
+      - "8443:443"
     volumes:
       - ./:/var/www/html
       - ./docker/apache.conf:/etc/apache2/sites-enabled/000-default.conf
+      - ./certs/alumni.crt:/etc/ssl/alumni/alumni.crt
+      - ./certs/alumni.key:/etc/ssl/alumni/alumni.key
     depends_on:
       db:
         condition: service_healthy
@@ -18,7 +21,7 @@ services:
     command: >
       bash -c "
         docker-php-ext-install pdo_mysql &&
-        a2enmod rewrite &&
+        a2enmod rewrite ssl &&
         apache2-foreground
       "
 
