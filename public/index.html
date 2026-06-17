@@ -5,30 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alumni DS — Πανεπιστήμιο Θεσσαλίας</title>
 
-  <!-- Bootstrap 5 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Leaflet -->
   <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
-  <!-- Google Charts -->
   <script src="https://www.gstatic.com/charts/loader.js"></script>
 
   <style>
-    /* ── Layout ── */
     html, body { height: 100%; margin: 0; }
 
     #map {
       position: fixed;
-      top: 56px; /* navbar height */
+      top: 56px;
       left: 0; right: 0; bottom: 0;
     }
 
-    /* ── Side panels (float over map) ── */
     .side-panel {
       position: fixed;
       top: 66px;
       background: rgba(255,255,255,0.97);
       border-radius: 8px;
-      box-shadow: 0 2px 12px rgba(0,0,0,.15);
+      box-shadow: 0 2px 12px rgba(0,0,0,.18);
       z-index: 1000;
       padding: 14px;
       max-height: calc(100vh - 80px);
@@ -38,10 +33,8 @@
     #search-panel { left: 10px; width: 280px; }
     #chart-panel  { right: 10px; width: 360px; }
 
-    /* ── Navbar ── */
     .navbar-brand span { color: #e63946; font-weight: 700; }
 
-    /* ── Alumni count badge ── */
     #count-badge {
       position: fixed;
       bottom: 20px; left: 50%;
@@ -55,52 +48,43 @@
       pointer-events: none;
     }
 
-    /* ── Pagination ── */
     .page-link { cursor: pointer; }
-
-    /* ── Leaflet popup ── */
-    .leaflet-popup-content { min-width: 180px; }
+    .leaflet-popup-content { min-width: 190px; }
     .popup-name { font-weight: 600; font-size: 1rem; }
     .popup-role { color: #555; font-size: .85rem; }
+
+    @media (max-width: 768px) {
+      #search-panel { width: calc(100vw - 20px); }
+      #chart-panel  { display: none; }
+    }
   </style>
 </head>
 <body>
 
-<!-- ═══════════════════════════════════════════
-     NAVBAR
-═══════════════════════════════════════════ -->
+<!-- NAVBAR -->
 <nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top px-3">
-  <a class="navbar-brand" href="#">
-    Alumni <span>DS</span> · UTH
-  </a>
-  <div class="ms-auto d-flex gap-2">
-    <!-- Εμφανίζεται μόνο όταν ο χρήστης δεν είναι logged in -->
+  <a class="navbar-brand" href="#">Alumni <span>DS</span> · UTH</a>
+  <div class="ms-auto d-flex gap-2 align-items-center">
     <div id="auth-buttons">
       <button class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#registerModal">Εγγραφή</button>
-      <button class="btn btn-light btn-sm ms-1"    data-bs-toggle="modal" data-bs-target="#loginModal">Είσοδος</button>
+      <button class="btn btn-light btn-sm ms-1" data-bs-toggle="modal" data-bs-target="#loginModal">Είσοδος</button>
     </div>
-    <!-- Εμφανίζεται μόνο όταν είναι logged in -->
     <div id="user-menu" class="d-none d-flex align-items-center gap-2">
       <span id="user-label" class="text-light small"></span>
-      <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#addJobModal">+ Εργασία</button>
+      <button class="btn btn-outline-warning btn-sm" id="btn-open-add-job">+ Εργασία</button>
+      <button class="btn btn-outline-info btn-sm" id="btn-my-jobs">Οι εργασίες μου</button>
       <button class="btn btn-outline-light btn-sm" id="btn-logout">Έξοδος</button>
     </div>
   </div>
 </nav>
 
-<!-- ═══════════════════════════════════════════
-     MAP (κυρίαρχο στοιχείο)
-═══════════════════════════════════════════ -->
+<!-- MAP -->
 <div id="map"></div>
-
-<!-- Alumni count -->
 <div id="count-badge">Φόρτωση...</div>
 
-<!-- ═══════════════════════════════════════════
-     SEARCH PANEL (αριστερά)
-═══════════════════════════════════════════ -->
+<!-- SEARCH PANEL -->
 <div id="search-panel" class="side-panel">
-  <h6 class="mb-3 fw-bold">🔍 Αναζήτηση Αποφοίτων</h6>
+  <h6 class="mb-3 fw-bold">Αναζήτηση Αποφοίτων</h6>
   <div class="mb-2">
     <input type="text" id="s-lastname" class="form-control form-control-sm" placeholder="Επώνυμο">
   </div>
@@ -111,33 +95,27 @@
     <input type="number" id="s-grad" class="form-control form-control-sm" placeholder="Έτος αποφοίτησης">
   </div>
   <div class="mb-3">
-    <input type="text" id="s-country" class="form-control form-control-sm" placeholder="Χώρα">
+    <input type="text" id="s-country" class="form-control form-control-sm" placeholder="Χώρα εργασίας">
   </div>
   <div class="d-flex gap-2 mb-2">
-    <select id="s-format" class="form-select form-select-sm">
+    <select id="s-format" class="form-select form-select-sm" style="max-width:80px">
       <option value="json">JSON</option>
       <option value="xml">XML</option>
     </select>
     <button class="btn btn-primary btn-sm flex-grow-1" id="btn-search">Αναζήτηση</button>
   </div>
-
-  <!-- Αποτελέσματα -->
   <div id="search-results" class="mt-2"></div>
   <nav id="search-pagination" class="mt-2"></nav>
 </div>
 
-<!-- ═══════════════════════════════════════════
-     CHART PANEL (δεξιά)
-═══════════════════════════════════════════ -->
+<!-- CHART PANEL -->
 <div id="chart-panel" class="side-panel">
-  <h6 class="mb-2 fw-bold">📊 Κατανομή ανά Χώρα</h6>
+  <h6 class="mb-2 fw-bold">Κατανομή ανά Χώρα</h6>
   <div id="chart-div" style="height:260px;"></div>
 </div>
 
 
-<!-- ═══════════════════════════════════════════
-     MODAL: ΕΓΓΡΑΦΗ (#1)
-═══════════════════════════════════════════ -->
+<!-- MODAL: ΕΓΓΡΑΦΗ -->
 <div class="modal fade" id="registerModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -164,9 +142,7 @@
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════
-     MODAL: LOGIN (#2)
-═══════════════════════════════════════════ -->
+<!-- MODAL: LOGIN -->
 <div class="modal fade" id="loginModal" tabindex="-1">
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
@@ -186,10 +162,8 @@
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════
-     MODAL: ADD JOB
-═══════════════════════════════════════════ -->
-<div class="modal fade" id="addJobModal" tabindex="-1">
+<!-- MODAL: ADD / EDIT JOB -->
+<div class="modal fade" id="jobModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
@@ -223,37 +197,45 @@
   </div>
 </div>
 
+<!-- MODAL: MY JOBS -->
+<div class="modal fade" id="myJobsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Οι Εργασίες Μου</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="my-jobs-body">
+        <p class="text-muted text-center">Φόρτωση...</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-<!-- ═══════════════════════════════════════════
-     SCRIPTS
-═══════════════════════════════════════════ -->
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-// ─────────────────────────────────────────
-// CONFIG
-// ─────────────────────────────────────────
+// ── CONFIG ──────────────────────────────────────────────────
 const API = '/api/v1';
 
-// ─────────────────────────────────────────
-// STATE
-// ─────────────────────────────────────────
-let token      = localStorage.getItem('token');
+// ── STATE ───────────────────────────────────────────────────
+let token       = localStorage.getItem('token');
 let currentPage = 1;
-let markers    = [];
+let markers     = [];
+let alumniCache = {};   // id → alumni object (με job data)
 
-// ─────────────────────────────────────────
-// MAP INIT
-// ─────────────────────────────────────────
+// ── MAP ─────────────────────────────────────────────────────
 const map = L.map('map').setView([48, 15], 4);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '© OpenStreetMap contributors'
 }).addTo(map);
 
-// ─────────────────────────────────────────
-// HELPERS
-// ─────────────────────────────────────────
+// ── HELPERS ─────────────────────────────────────────────────
 function authHeaders() {
   return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
 }
@@ -266,47 +248,62 @@ async function apiFetch(path, opts = {}) {
   return body;
 }
 
-function showError(elId, msg) {
-  const el = document.getElementById(elId);
+function getPayload() {
+  if (!token) return null;
+  try { return JSON.parse(atob(token.split('.')[1])); } catch { return null; }
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
   el.textContent = msg;
   el.classList.remove('d-none');
 }
-function hideError(elId) {
-  document.getElementById(elId).classList.add('d-none');
+function hideError(id) {
+  document.getElementById(id).classList.add('d-none');
 }
 
-// ─────────────────────────────────────────
-// AUTH UI STATE
-// ─────────────────────────────────────────
+// ── AUTH UI ─────────────────────────────────────────────────
 function updateAuthUI() {
-  const loggedIn = !!token;
+  const payload  = getPayload();
+  const loggedIn = !!payload;
   document.getElementById('auth-buttons').classList.toggle('d-none', loggedIn);
   document.getElementById('user-menu').classList.toggle('d-none', !loggedIn);
   if (loggedIn) {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    document.getElementById('user-label').textContent = `ID: ${payload.sub}`;
+    document.getElementById('user-label').textContent = `Αποφόιτος #${payload.sub}`;
   }
 }
 
-// ─────────────────────────────────────────
-// LOAD MAP MARKERS — endpoint #5
-// ─────────────────────────────────────────
+// ── MARKERS — endpoint #5 ────────────────────────────────────
 async function loadMarkers() {
   const alumni = await apiFetch('/alumni');
+  const payload = getPayload();
 
-  // Καθαρίζουμε παλιούς markers
   markers.forEach(m => map.removeLayer(m));
-  markers = [];
+  markers    = [];
+  alumniCache = {};
 
   alumni.forEach(a => {
+    alumniCache[a.id] = a;
     if (!a.latitude || !a.longitude) return;
-    const m = L.marker([a.latitude, a.longitude]).addTo(map);
+
+    const isOwn = payload && payload.sub === a.id;
+
+    const ownerButtons = isOwn && a.job_id
+      ? `<div class="mt-2 d-flex gap-1">
+           <button class="btn btn-warning btn-sm flex-grow-1"
+             onclick="openEditJobById(${a.job_id}, ${a.id})">Επεξεργασία</button>
+           <button class="btn btn-danger btn-sm"
+             onclick="deleteJob(${a.job_id})">Διαγραφή</button>
+         </div>`
+      : '';
+
+    const m = L.marker([parseFloat(a.latitude), parseFloat(a.longitude)]).addTo(map);
     m.bindPopup(`
       <div class="popup-name">${a.first_name} ${a.last_name}</div>
-      <div class="popup-role">${a.position || ''} @ ${a.company || ''}</div>
-      <div class="popup-role">${a.city}, ${a.country}</div>
-      ${token ? `<button class="btn btn-warning btn-sm mt-2 w-100"
-        onclick="openEditJob(${a.id})">Επεξεργασία εργασίας</button>` : ''}
+      <div class="popup-role">${a.position || '—'} @ ${a.company || '—'}</div>
+      <div class="popup-role">${a.city || ''}, ${a.country || ''}</div>
+      <div class="popup-role text-muted">${a.entry_year}–${a.graduation_year}</div>
+      ${ownerButtons}
     `);
     markers.push(m);
   });
@@ -314,29 +311,21 @@ async function loadMarkers() {
   loadChart(alumni);
 }
 
-// ─────────────────────────────────────────
-// ALUMNI COUNT — endpoint #3
-// ─────────────────────────────────────────
+// ── COUNT — endpoint #3 ──────────────────────────────────────
 async function loadCount() {
   const data = await apiFetch('/alumni/count');
-  document.getElementById('count-badge').textContent =
-    `Σύνολο αποφοίτων: ${data.count}`;
+  document.getElementById('count-badge').textContent = `Σύνολο αποφοίτων: ${data.count}`;
 }
 
-// ─────────────────────────────────────────
-// GOOGLE CHARTS — κατανομή ανά χώρα
-// ─────────────────────────────────────────
+// ── GOOGLE CHARTS ────────────────────────────────────────────
 google.charts.load('current', { packages: ['bar'] });
 
 function loadChart(alumni) {
-  // Μετράμε πόσοι αποφόιτοι βρίσκονται σε κάθε χώρα
   const counts = {};
   alumni.forEach(a => {
     if (a.country) counts[a.country] = (counts[a.country] || 0) + 1;
   });
-
-  const rows = Object.entries(counts).map(([c, n]) => [c, n]);
-  rows.sort((a, b) => b[1] - a[1]);
+  const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
 
   const data = new google.visualization.DataTable();
   data.addColumn('string', 'Χώρα');
@@ -351,9 +340,7 @@ function loadChart(alumni) {
   }));
 }
 
-// ─────────────────────────────────────────
-// REGISTER — endpoint #1
-// ─────────────────────────────────────────
+// ── REGISTER — endpoint #1 ───────────────────────────────────
 document.getElementById('btn-register').addEventListener('click', async () => {
   hideError('reg-error');
   const body = {
@@ -365,17 +352,20 @@ document.getElementById('btn-register').addEventListener('click', async () => {
     graduation_year: document.getElementById('reg-grad').value
   };
   try {
-    await apiFetch('/alumni', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    await apiFetch('/alumni', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
     bootstrap.Modal.getInstance(document.getElementById('registerModal')).hide();
     loadCount();
+    alert('Εγγραφή επιτυχής! Μπορείτε τώρα να συνδεθείτε.');
   } catch(e) {
     showError('reg-error', e.error || 'Σφάλμα εγγραφής');
   }
 });
 
-// ─────────────────────────────────────────
-// LOGIN — endpoint #2
-// ─────────────────────────────────────────
+// ── LOGIN — endpoint #2 ──────────────────────────────────────
 document.getElementById('btn-login').addEventListener('click', async () => {
   hideError('login-error');
   const body = {
@@ -383,18 +373,21 @@ document.getElementById('btn-login').addEventListener('click', async () => {
     password: document.getElementById('login-password').value
   };
   try {
-    const data = await apiFetch('/auth/login', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const data = await apiFetch('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
     token = data.token;
     localStorage.setItem('token', token);
     updateAuthUI();
     bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
-    loadMarkers(); // ξαναφόρτωσε markers για να εμφανιστεί το edit button
+    loadMarkers();
   } catch(e) {
     showError('login-error', 'Λάθος email ή κωδικός');
   }
 });
 
-// LOGOUT
 document.getElementById('btn-logout').addEventListener('click', () => {
   token = null;
   localStorage.removeItem('token');
@@ -402,20 +395,60 @@ document.getElementById('btn-logout').addEventListener('click', () => {
   loadMarkers();
 });
 
-// ─────────────────────────────────────────
-// ADD / EDIT JOB — endpoints #7
-// ─────────────────────────────────────────
-function openEditJob(alumniId) {
-  // Άνοιγμα modal για νέα εργασία του logged-in alumni
-  // (το alumni_id έρχεται από το JWT sub, όχι από εδώ)
+// ── ADD JOB (navbar button) ──────────────────────────────────
+document.getElementById('btn-open-add-job').addEventListener('click', () => {
+  openAddJob();
+});
+
+function openAddJob() {
   document.getElementById('job-modal-title').textContent = 'Προσθήκη Εργασίας';
   document.getElementById('job-id').value = '';
   ['company','position','country','city','lat','lng','start'].forEach(f =>
     document.getElementById('job-' + f).value = '');
   document.getElementById('job-current').checked = true;
-  bootstrap.Modal.getOrCreateInstance(document.getElementById('addJobModal')).show();
+  hideError('job-error');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('jobModal')).show();
 }
 
+// ── EDIT JOB (from popup) — φορτώνει δεδομένα και προ-συμπληρώνει ──
+async function openEditJobById(jobId, alumniId) {
+  document.getElementById('job-modal-title').textContent = 'Επεξεργασία Εργασίας';
+  document.getElementById('job-id').value = jobId;
+  hideError('job-error');
+
+  // Φόρτωση jobs του αποφοίτου για να βρούμε το συγκεκριμένο
+  try {
+    const jobs = await apiFetch(`/alumni/${alumniId}/jobs`);
+    const job  = jobs.find(j => j.id === jobId);
+    if (job) {
+      document.getElementById('job-company').value  = job.company;
+      document.getElementById('job-position').value = job.position;
+      document.getElementById('job-country').value  = job.country;
+      document.getElementById('job-city').value     = job.city;
+      document.getElementById('job-lat').value      = job.latitude;
+      document.getElementById('job-lng').value      = job.longitude;
+      document.getElementById('job-start').value    = job.start_date;
+      document.getElementById('job-current').checked = job.is_current == 1;
+    }
+  } catch(e) {
+    // Αν αποτύχει η φόρτωση, χρησιμοποιούμε cached δεδομένα
+    const a = alumniCache[alumniId];
+    if (a) {
+      document.getElementById('job-company').value  = a.company  || '';
+      document.getElementById('job-position').value = a.position || '';
+      document.getElementById('job-country').value  = a.country  || '';
+      document.getElementById('job-city').value     = a.city     || '';
+      document.getElementById('job-lat').value      = a.latitude  || '';
+      document.getElementById('job-lng').value      = a.longitude || '';
+      document.getElementById('job-start').value    = a.start_date || '';
+      document.getElementById('job-current').checked = true;
+    }
+  }
+
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('jobModal')).show();
+}
+
+// ── SAVE JOB (add or edit) ───────────────────────────────────
 document.getElementById('btn-save-job').addEventListener('click', async () => {
   hideError('job-error');
   const jobId = document.getElementById('job-id').value;
@@ -432,23 +465,86 @@ document.getElementById('btn-save-job').addEventListener('click', async () => {
 
   try {
     if (jobId) {
-      // PUT — τροποποίηση #7
-      await apiFetch(`/jobs/${jobId}`, { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });
+      await apiFetch(`/jobs/${jobId}`, {
+        method: 'PUT', headers: authHeaders(), body: JSON.stringify(body)
+      });
     } else {
-      // POST — νέα εργασία: χρησιμοποιούμε alumni_id από JWT
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      await apiFetch(`/alumni/${payload.sub}/jobs`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+      const payload = getPayload();
+      await apiFetch(`/alumni/${payload.sub}/jobs`, {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify(body)
+      });
     }
-    bootstrap.Modal.getInstance(document.getElementById('addJobModal')).hide();
+    bootstrap.Modal.getInstance(document.getElementById('jobModal')).hide();
     loadMarkers();
   } catch(e) {
     showError('job-error', e.error || 'Σφάλμα αποθήκευσης');
   }
 });
 
-// ─────────────────────────────────────────
-// SEARCH — endpoint #8 (JSON + XML)
-// ─────────────────────────────────────────
+// ── DELETE JOB — endpoint #6 ─────────────────────────────────
+async function deleteJob(jobId) {
+  if (!confirm('Διαγραφή αυτής της εργασίας;')) return;
+  try {
+    await apiFetch(`/jobs/${jobId}`, { method: 'DELETE', headers: authHeaders() });
+    loadMarkers();
+  } catch(e) {
+    alert('Σφάλμα διαγραφής: ' + (e.error || JSON.stringify(e)));
+  }
+}
+
+// ── MY JOBS — endpoint #4 ────────────────────────────────────
+document.getElementById('btn-my-jobs').addEventListener('click', async () => {
+  const payload = getPayload();
+  if (!payload) return;
+  const body = document.getElementById('my-jobs-body');
+  body.innerHTML = '<p class="text-muted text-center">Φόρτωση...</p>';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('myJobsModal')).show();
+
+  try {
+    const jobs = await apiFetch(`/alumni/${payload.sub}/jobs`);
+    if (!jobs.length) {
+      body.innerHTML = '<p class="text-muted text-center">Δεν έχετε καταχωρημένες εργασίες.</p>';
+      return;
+    }
+    body.innerHTML = jobs.map(j => `
+      <div class="card mb-2">
+        <div class="card-body py-2">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <strong>${j.company}</strong> — ${j.position}
+              <div class="text-muted small">${j.city}, ${j.country}</div>
+              <div class="text-muted small">${j.start_date}${j.end_date ? ' → ' + j.end_date : ' (τρέχουσα)'}
+                ${j.is_current ? '<span class="badge bg-success ms-1">Τρέχουσα</span>' : ''}</div>
+            </div>
+            <div class="d-flex gap-1 ms-2">
+              <button class="btn btn-warning btn-sm"
+                onclick="bootstrap.Modal.getInstance(document.getElementById('myJobsModal')).hide(); openEditJobById(${j.id}, ${payload.sub})">
+                Επεξ.</button>
+              <button class="btn btn-danger btn-sm"
+                onclick="deleteJobFromList(${j.id}, ${payload.sub})">
+                Διαγρ.</button>
+            </div>
+          </div>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    body.innerHTML = '<p class="text-danger text-center">Σφάλμα φόρτωσης εργασιών.</p>';
+  }
+});
+
+async function deleteJobFromList(jobId, alumniId) {
+  if (!confirm('Διαγραφή αυτής της εργασίας;')) return;
+  try {
+    await apiFetch(`/jobs/${jobId}`, { method: 'DELETE', headers: authHeaders() });
+    // Επαναφόρτωση λίστας εργασιών
+    document.getElementById('btn-my-jobs').click();
+    loadMarkers();
+  } catch(e) {
+    alert('Σφάλμα διαγραφής: ' + (e.error || JSON.stringify(e)));
+  }
+}
+
+// ── SEARCH — endpoint #8 (JSON + XML) ───────────────────────
 document.getElementById('btn-search').addEventListener('click', () => {
   currentPage = 1;
   doSearch();
@@ -467,38 +563,39 @@ async function doSearch() {
   params.set('format', fmt);
   params.set('page', currentPage);
 
-  const container = document.getElementById('search-results');
+  const container  = document.getElementById('search-results');
   const pagination = document.getElementById('search-pagination');
+  container.innerHTML = '<p class="text-muted small text-center">Αναζήτηση...</p>';
 
   try {
     if (fmt === 'xml') {
-      // XML response — parse και εμφάνιση
-      const xml = await apiFetch('/alumni/search?' + params);
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(xml, 'application/xml');
-      const items = doc.querySelectorAll('alumnus');
-      container.innerHTML = items.length === 0 ? '<p class="text-muted small">Δεν βρέθηκαν αποτελέσματα.</p>' :
-        [...items].map(el => {
-          const g = t => el.querySelector(t)?.textContent || '';
-          return `<div class="border-bottom py-1 small">
-            <strong>${g('first_name')} ${g('last_name')}</strong><br>
-            ${g('company')} · ${g('country')}
-          </div>`;
-        }).join('');
+      const xmlText = await apiFetch('/alumni/search?' + params);
+      const doc     = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const items   = doc.querySelectorAll('alumnus');
 
-      const total = parseInt(doc.querySelector('meta_total')?.textContent || 0);
-      const pages = parseInt(doc.querySelector('meta_pages')?.textContent || 1);
+      container.innerHTML = items.length === 0
+        ? '<p class="text-muted small">Δεν βρέθηκαν αποτελέσματα.</p>'
+        : [...items].map(el => {
+            const g = t => el.querySelector(t)?.textContent || '';
+            return `<div class="border-bottom py-1 small">
+              <strong>${g('first_name')} ${g('last_name')}</strong><br>
+              ${g('company') || '—'} · ${g('country') || '—'}
+            </div>`;
+          }).join('');
+
+      const total = parseInt(doc.querySelector('meta > total')?.textContent || 0);
+      const pages = parseInt(doc.querySelector('meta > pages')?.textContent || 1);
       renderPagination(pages, total, pagination);
 
     } else {
-      // JSON response
       const data = await apiFetch('/alumni/search?' + params);
-      container.innerHTML = data.data.length === 0 ? '<p class="text-muted small">Δεν βρέθηκαν αποτελέσματα.</p>' :
-        data.data.map(a => `
-          <div class="border-bottom py-1 small">
-            <strong>${a.first_name} ${a.last_name}</strong><br>
-            ${a.company || '—'} · ${a.country || '—'}
-          </div>`).join('');
+      container.innerHTML = !data.data.length
+        ? '<p class="text-muted small">Δεν βρέθηκαν αποτελέσματα.</p>'
+        : data.data.map(a => `
+            <div class="border-bottom py-1 small">
+              <strong>${a.first_name} ${a.last_name}</strong><br>
+              ${a.company || '—'} · ${a.country || '—'}
+            </div>`).join('');
       renderPagination(data.meta.pages, data.meta.total, pagination);
     }
   } catch(e) {
@@ -508,7 +605,7 @@ async function doSearch() {
 
 function renderPagination(pages, total, container) {
   if (pages <= 1) { container.innerHTML = ''; return; }
-  let html = `<nav><ul class="pagination pagination-sm mb-0 flex-wrap">`;
+  let html = '<nav><ul class="pagination pagination-sm mb-0 flex-wrap">';
   for (let i = 1; i <= pages; i++) {
     html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
       <a class="page-link" onclick="goPage(${i})">${i}</a></li>`;
@@ -522,9 +619,7 @@ function goPage(p) {
   doSearch();
 }
 
-// ─────────────────────────────────────────
-// INIT
-// ─────────────────────────────────────────
+// ── INIT ─────────────────────────────────────────────────────
 google.charts.setOnLoadCallback(() => {
   updateAuthUI();
   loadCount();

@@ -1,6 +1,4 @@
 <?php
-// Διαβάζουμε από environment variables (ορίζονται στο docker-compose.yml)
-// Έτσι δεν hardcode-άρουμε credentials στον κώδικα
 function get_db(): PDO {
     static $pdo = null;
     if ($pdo === null) {

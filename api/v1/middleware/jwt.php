@@ -1,16 +1,6 @@
 <?php
-// ============================================================
-// Χειροκίνητη υλοποίηση JWT — χωρίς εξωτερικές βιβλιοθήκες
-//
-// Πώς λειτουργεί το JWT:
-//   token = base64url(header) . "." . base64url(payload) . "." . base64url(signature)
-//   signature = HMAC-SHA256( header + "." + payload, secret )
-//
-// Το μόνο που χρειαζόμαστε: hash_hmac() — ενσωματωμένο στην PHP
-// ============================================================
-
 define('JWT_SECRET', 'alumni_super_secret_2024_change_in_production');
-define('JWT_EXPIRY', 3600); // 1 ώρα σε seconds
+define('JWT_EXPIRY', 3600);
 
 function base64url_encode(string $data): string {
     return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
@@ -33,13 +23,11 @@ function jwt_decode(string $token): ?array {
 
     [$header, $payload, $sig] = $parts;
 
-    // Επαλήθευση υπογραφής
     $expected = base64url_encode(hash_hmac('sha256', "$header.$payload", JWT_SECRET, true));
     if (!hash_equals($expected, $sig)) return null;
 
     $data = json_decode(base64url_decode($payload), true);
 
-    // Έλεγχος λήξης
     if (isset($data['exp']) && $data['exp'] < time()) return null;
 
     return $data;

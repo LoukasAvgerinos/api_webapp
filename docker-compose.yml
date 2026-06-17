@@ -4,12 +4,12 @@ services:
     container_name: alumni_web
     ports:
       - "80:80"
-      - "443:443"
     volumes:
       - ./:/var/www/html
       - ./docker/apache.conf:/etc/apache2/sites-enabled/000-default.conf
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       DB_HOST: db
       DB_NAME: alumni_db
@@ -17,7 +17,7 @@ services:
       DB_PASS: alumni_pass
     command: >
       bash -c "
-        docker-php-ext-install pdo pdo_mysql &&
+        docker-php-ext-install pdo_mysql &&
         a2enmod rewrite &&
         apache2-foreground
       "
@@ -31,10 +31,15 @@ services:
       MYSQL_PASSWORD: alumni_pass
       MYSQL_ROOT_PASSWORD: root_pass
     volumes:
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
       - db_data:/var/lib/mysql
     ports:
       - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ualumni_user", "-palumni_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   db_data:

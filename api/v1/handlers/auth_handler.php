@@ -22,8 +22,8 @@ function handle_login(): void {
     }
 
     $token = jwt_encode([
-        'sub' => $row['id'],      // subject = alumni id
-        'iat' => time(),          // issued at
+        'sub' => (int)$row['id'],
+        'iat' => time(),
         'exp' => time() + JWT_EXPIRY
     ]);
 
