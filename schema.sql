@@ -2,6 +2,9 @@
 -- Alumni App — Database Schema + Seed Data
 -- ============================================================
 
+SET NAMES utf8mb4;
+SET character_set_client = utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS alumni_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE alumni_db;
 
