@@ -1,5 +1,41 @@
 <?php
-// Endpoint #4 — Jobs ενός αποφοίτου
+// Endpoint — Προσθήκη εργασίας (απαιτεί auth — μόνο για τον ίδιο τον αποφόιτο)
+function handle_add_job(int $alumni_id): void {
+    $claims = require_auth();
+
+    // Ο logged-in χρήστης μπορεί να προσθέσει μόνο στον δικό του account
+    if ($claims['sub'] !== $alumni_id) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Forbidden']);
+        return;
+    }
+
+    $body = json_decode(file_get_contents('php://input'), true);
+    $required = ['company', 'position', 'country', 'city', 'latitude', 'longitude', 'start_date'];
+    foreach ($required as $f) {
+        if (empty($body[$f])) {
+            http_response_code(400);
+            echo json_encode(['error' => "Field '$f' required"]);
+            return;
+        }
+    }
+
+    $db   = get_db();
+    $stmt = $db->prepare(
+        'INSERT INTO jobs (alumni_id, company, position, country, city, latitude, longitude, start_date, is_current)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    $stmt->execute([
+        $alumni_id,
+        $body['company'], $body['position'], $body['country'], $body['city'],
+        $body['latitude'], $body['longitude'], $body['start_date'],
+        $body['is_current'] ?? 0
+    ]);
+    http_response_code(201);
+    echo json_encode(['id' => (int)$db->lastInsertId()]);
+}
+
+
 function handle_get_jobs(int $alumni_id): void {
     $db   = get_db();
     $stmt = $db->prepare(

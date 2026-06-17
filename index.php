@@ -66,6 +66,11 @@ elseif ($method === 'GET' && preg_match('#^/alumni/(\d+)/jobs$#', $path, $m)) {
     handle_get_jobs((int)$m[1]);
 }
 
+// POST /alumni/{id}/jobs  — προσθήκη εργασίας
+elseif ($method === 'POST' && preg_match('#^/alumni/(\d+)/jobs$#', $path, $m)) {
+    handle_add_job((int)$m[1]);
+}
+
 // DELETE /jobs/{id}
 elseif ($method === 'DELETE' && preg_match('#^/jobs/(\d+)$#', $path, $m)) {
     handle_delete_job((int)$m[1]);
